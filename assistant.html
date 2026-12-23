@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Assistente de planejamento</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:4%;font:16px/1.5 system-ui;color:#163b40;background:#f2f6f5}
+header,section,article{padding:22px;border-radius:14px;background:white;border:1px solid #dde7e5}
+header{background:#10363c;color:white;padding:30px}small{color:#98e2c7;letter-spacing:2px}
+h1{font:normal clamp(28px,5vw,48px) Georgia;margin:16px 0 8px}h2{font-size:19px;margin-top:0}
+main,#cards{display:grid;gap:14px;margin:16px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+main{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}b{display:block;font-size:24px;color:#086554;overflow-wrap:anywhere}
+input,progress{width:100%;accent-color:#087a65;margin:8px 0 18px}input[type=number]{padding:8px;font:inherit;border:1px solid #88aaa3;border-radius:6px}
+strong{float:right}button{border:none;border-radius:25px;background:#d8f5ea;padding:12px 18px;color:#153941;cursor:pointer;font-weight:bold}button+button{margin:6px}p{max-width:70ch}#error{color:#9c3517}footer{font-size:14px}
+</style>
+<header><small>ACADEMIC INTELLIGENCE / 06</small><h1>Assistente de planejamento</h1>Descreva uma questão de gestão para encontrar o simulador adequado.</header>
+<section><label for="question">Sua pergunta em português</label>
+<textarea id="question" rows="3" maxlength="500" style="display:block;width:100%;font:inherit;padding:12px;margin:12px 0">Como reduzir a evasão ao longo de três semestres?</textarea>
+<button id="ask">Analisar pergunta</button>
+<p>Experimente também “Quantas horas docentes faltam?” ou “Qual o ponto de equilíbrio mensal?”</p>
+<div id="output" aria-live="polite"></div></section>
+<p>Classificador local Naive Bayes com seis categorias e vocabulário ilustrativo. Termos ambíguos podem levar a sugestões incorretas. Revise a escolha. Não inclua informações pessoais. Nenhuma pergunta é salva.</p>
+<script id="model">
+const guides=[
+ ['retention','Permanência','evasão abandono retenção permanência coorte saídas semestres rematrícula desistência desistências evasão permanência','Compare o número final com a meta e altere uma taxa de saída por vez.'],
+ ['workload','Carga docente','docentes docente horas professores professor jornada carga horária folga aulas capacidade grupos horas','Desconte a reserva de preparação antes de avaliar o déficit de horas.'],
+ ['finance','Viabilidade','custo custos equilíbrio receita mensalidade mensal investimento margem despesa financeiro financeira mensal saldo desconto orçamento','Observe se a margem é positiva e compare o saldo mensal com o acumulado.'],
+ ['indicators','Indicadores','metas indicadores aprovação aprovados ocupação vagas indicador desempenho kpi taxas painéis metas','Compare as diferenças em pontos percentuais e verifique os denominadores.'],
+ ['risks','Riscos','risco riscos probabilidade impacto controles mitigação prioridade matriz infraestrutura calendário risco','Verifique a classificação residual depois de ajustar os controles.'],
+ ['index','Planejamento de turma','turma turmas tamanho planejamento grupos alunos matrículas simulação turma','Simule uma alteração no limite de alunos por grupo e observe a carga.']
+]
+function tokens(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z]+/g)||[]}
+function classify(s){
+ const docs=guides.map(g=>tokens(g[2])),vocab=new Set(docs.flat())
+ const words=[...new Set(tokens(s).filter(w=>vocab.has(w)))]
+ if(!words.length)return []
+ return docs.map((doc,i)=>{
+ const matches=words.filter(w=>doc.includes(w))
+ const score=words.reduce((a,w)=>a+Math.log((1+doc.filter(d=>d===w).length)/(doc.length+vocab.size)),0)
+ return {i,score,matches}
+ }).filter(r=>r.matches.length).sort((a,b)=>b.score-a.score).slice(0,2)
+}
+</script>
+<script>
+function recommend(){
+ const output=document.getElementById('output')
+ const results=classify(document.getElementById('question').value)
+ output.replaceChildren()
+ if(!results.length)output.textContent='Não identifiquei o tema. Tente evasão, horas, margem, indicadores, risco ou turma.'
+ for(const {i,matches} of results){
+ const [file,label,,hint]=guides[i],box=document.createElement('article')
+ const link=document.createElement('a')
+ link.href=file+'.html'
+ link.textContent=label
+ box.append(link,document.createElement('br'),hint,document.createElement('br'),'Termos reconhecidos: '+matches.join(', '))
+ output.append(box)
+ }
+}
+document.getElementById('ask').onclick=recommend
+recommend()
+</script></html>
