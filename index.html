@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Academic Intelligence Platform</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#153941;font:16px/1.5 system-ui}header{background:#10363c;color:white;padding:32px 6%}main{max-width:1050px;margin:auto;padding:28px 5%}h1{font:normal clamp(32px,5vw,58px) Georgia;margin:24px 0 6px}small{color:#93e5c4;letter-spacing:2px}section,article{background:white;padding:22px;border-radius:15px;border:1px solid #dce6e3;margin-bottom:18px}div{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}b{display:block;font-size:30px;color:#086554}input{display:block;width:100%;accent-color:#057960;margin:14px 0 23px}button{background:#d5f7df;padding:9px 14px;border:0;border-radius:20px;color:#153941;cursor:pointer}h2{font-size:20px;margin-top:0}strong{float:right}p{max-width:68ch}progress{width:100%;accent-color:#0b7966;height:20px}
+</style>
+<header><small>ACADEMIC INTELLIGENCE PLATFORM</small>
+<h1>Planejamento de turma</h1>Simulador independente · Dados fictícios</header>
+<main><div id="cards" aria-live="polite"></div>
+<div style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+<section><h2>Premissas da turma</h2><form id="controls"></form><button id="reset">Restaurar exemplo</button></section>
+<section><h2>Ocupação após evasão</h2><progress id="bar" max="100" aria-label="Ocupação"></progress><p id="summary"></p><hr><h2>Capacidade docente</h2><p id="staff"></p><details><summary>Como interpretar</summary><p>A turma começa com todas as vagas preenchidas. A evasão ocorre antes do mês simulado. O saldo desconta custos fixos e variáveis. A carga docente já está incluída nos custos fixos.</p><p>A projeção usa grupos inteiros, com a mesma carga semanal por grupo. Os resultados são ilustrativos.</p></details></section></div>
+<footer>Uso local · Sem armazenamento · Versão 0.1</footer></main>
+<script id="model">
+function model([seats,loss,fee,fixed,variable,size,hours]){
+ const active=Math.round(seats*(100-loss)/100)
+ const margin=fee-variable
+ const minimum=margin>0?Math.ceil(fixed/margin):Infinity
+ const groups=Math.ceil(active/size)
+ return {active,minimum,groups,load:groups*hours,balance:active*margin-fixed}
+}
+</script>
+<script>
+const fields=[['Vagas',10,150,70],['Evasão (%)',0,100,10],['Mensalidade (R$)',100,2500,900],['Custo fixo mensal (R$)',1000,90000,36000],['Custo por aluno (R$)',0,1200,180],['Alunos por grupo',5,50,24],['Horas semanais por grupo',1,30,6]]
+const el=id=>document.getElementById(id)
+el('controls').innerHTML=fields.map(([name,min,max,value],i)=>'<label>'+name+'<strong></strong><input type="range" min="'+min+'" max="'+max+'" value="'+value+'" step="'+[1,1,50,500,10,1,1][i]+'"></label>').join('')
+function render(){
+ const values=Array.from(document.querySelectorAll('input'),x=>{
+ x.previousElementSibling.textContent=x.value
+ return Number(x.value)})
+ const {active,minimum,groups,load,balance}=model(values)
+ const currency=balance.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
+ el('cards').innerHTML=[['Alunos ativos',active],['Saldo mensal',currency],['Ponto de equilíbrio',isFinite(minimum)?minimum+' alunos':'Inviável'],['Horas por semana',load]].map(([k,v])=>'<article>'+k+'<b>'+v+'</b></article>').join('')
+ el('bar').value=100*active/values[0]
+ el('summary').textContent=active+' de '+values[0]+' vagas ocupadas. '+(minimum>values[0]?'Mesmo com lotação máxima, a receita não cobre os custos.':active<minimum?'Faltam '+(minimum-active)+' alunos para cobrir os custos.':'A turma cobre os custos com '+(active-minimum)+' alunos acima do mínimo.')
+ el('staff').textContent=groups+' grupo(s) × '+values[6]+' h = '+load+' h semanais.'
+}
+el('controls').oninput=render
+el('reset').onclick=()=>{el('controls').reset();render()}
+render()
+</script></html>
