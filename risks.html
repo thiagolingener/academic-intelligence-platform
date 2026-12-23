@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Riscos universitários</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:4%;font:16px/1.5 system-ui;color:#163b40;background:#f2f6f5}
+header,section,article{padding:22px;border-radius:14px;background:white;border:1px solid #dde7e5}
+header{background:#10363c;color:white;padding:30px}small{color:#98e2c7;letter-spacing:2px}
+h1{font:normal clamp(28px,5vw,48px) Georgia;margin:16px 0 8px}h2{font-size:19px;margin-top:0}
+main,#cards{display:grid;gap:14px;margin:16px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+main{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}b{display:block;font-size:24px;color:#086554;overflow-wrap:anywhere}
+input,progress{width:100%;accent-color:#087a65;margin:8px 0 18px}input[type=number]{padding:8px;font:inherit;border:1px solid #88aaa3;border-radius:6px}
+strong{float:right}button{border:none;border-radius:25px;background:#d8f5ea;padding:12px 18px;color:#153941;cursor:pointer;font-weight:bold}button+button{margin:6px}p{max-width:70ch}#error{color:#9c3517}footer{font-size:14px}
+</style>
+<header><small>ACADEMIC INTELLIGENCE / 05</small><h1>Riscos universitários</h1>Ordene três riscos ilustrativos por probabilidade e impacto antes e depois de medidas de controle.</header>
+<div id="cards" aria-live="polite"></div><p id="error" role="alert"></p>
+<main><section><h2>Premissas</h2><div id="fields"></div>
+<button id="restore">Restaurar exemplo</button><button id="pin">Guardar cenário</button></section>
+<section><h2>Detalhamento</h2><div id="bars"></div><p>Escala ordinal de 1 a 5. Nota = probabilidade × impacto. A redução é em níveis, com piso 1. O limite 12 é ilustrativo e não representa uma norma.</p><div id="comparison"></div></section></main>
+<footer>Exemplo fictício · Cálculo local · A comparação é descartada ao fechar a página.</footer>
+<script id="model">
+function calculate(x){
+ const rows=['Oferta','Calendário','Infraestrutura'].map((name,j)=>{
+ const [p,i,cut]=x.slice(j*3,j*3+3)
+ return [name,Math.max(1,p-cut)*i,25,p*i]
+ }).sort((a,b)=>b[1]-a[1])
+ return [[rows.filter(r=>r[1]===rows[0][1]).map(r=>r[0]).join(' / '),rows[0][1],Math.max(...rows.map(r=>r[3])),rows.filter(r=>r[1]>=12).length],rows.map(r=>[r[0]+' · antes '+r[3]+' · depois',r[1],25])]
+}
+</script>
+<script>
+const fields=[["Oferta de vagas · probabilidade", "1", "5", "4"], ["Oferta · impacto", "1", "5", "4"], ["Oferta · redução de probabilidade", "0", "4", "2"], ["Calendário · probabilidade", "1", "5", "3"], ["Calendário · impacto", "1", "5", "5"], ["Calendário · redução", "0", "4", "1"], ["Infraestrutura · probabilidade", "1", "5", "2"], ["Infraestrutura · impacto", "1", "5", "5"], ["Infraestrutura · redução", "0", "4", "1"]],labels=["Maior risco residual", "Pontuação máxima", "Antes (maior nota)", "Riscos ≥ 12"]
+const get=id=>document.getElementById(id),fmt=v=>typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:2}):v
+let saved=null,current=null
+get('fields').innerHTML=fields.map(([title,min,max,value,step=1],j)=>'<label>'+title+'<input type="number" required min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"></label>').join('')
+const inputs=[...document.querySelectorAll('input')]
+function draw(){
+ current=null
+ for(const id of ['error','cards','bars','comparison'])get(id).textContent=''
+ get('pin').disabled=true
+ const invalid=inputs.find(f=>!f.validity.valid)
+ if(invalid){get('error').textContent=invalid.validationMessage;return}
+ try{
+ const [values,rows]=calculate(inputs.map(f=>Number(f.value)))
+ current=values
+ get('cards').innerHTML=labels.map((l,i)=>'<article>'+l+'<b>'+fmt(values[i])+'</b></article>').join('')
+ get('bars').innerHTML=rows.map(([title,v,max])=>'<label>'+title+' <strong>'+fmt(v)+'</strong><progress max="'+(max||1)+'" value="'+Math.abs(v)+'"></progress></label>').join('')
+ get('pin').disabled=false
+ if(saved)get('comparison').innerHTML='<h2>Guardado → atual</h2>'+labels.map((l,i)=>'<p>'+l+'<br>'+fmt(saved[i])+' → '+fmt(values[i])+'</p>').join('')
+ }catch(e){get('error').textContent=e.message}
+}
+get('fields').oninput=draw
+get('pin').onclick=()=>{saved=current;draw()}
+get('restore').onclick=()=>{saved=null;inputs.forEach(f=>f.value=f.defaultValue);draw()}
+draw()
+</script></html>
