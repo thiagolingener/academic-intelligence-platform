@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Permanência estudantil</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:4%;font:16px/1.5 system-ui;color:#163b40;background:#f2f6f5}
+header,section,article{padding:22px;border-radius:14px;background:white;border:1px solid #dde7e5}
+header{background:#10363c;color:white;padding:30px}small{color:#98e2c7;letter-spacing:2px}
+h1{font:normal clamp(28px,5vw,48px) Georgia;margin:16px 0 8px}h2{font-size:19px;margin-top:0}
+main,#cards{display:grid;gap:14px;margin:16px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+main{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}b{display:block;font-size:24px;color:#086554;overflow-wrap:anywhere}
+input,progress{width:100%;accent-color:#087a65;margin:8px 0 18px}input[type=number]{padding:8px;font:inherit;border:1px solid #88aaa3;border-radius:6px}
+strong{float:right}button{border:none;border-radius:25px;background:#d8f5ea;padding:12px 18px;color:#153941;cursor:pointer;font-weight:bold}button+button{margin:6px}p{max-width:70ch}#error{color:#9c3517}footer{font-size:14px}
+</style>
+<header><small>ACADEMIC INTELLIGENCE / 01</small><h1>Permanência estudantil</h1>Acompanhe uma coorte fechada por três períodos e simule uma meta de permanência.</header>
+<div id="cards" aria-live="polite"></div><p id="error" role="alert"></p>
+<main><section><h2>Premissas</h2><div id="fields"></div>
+<button id="restore">Restaurar exemplo</button><button id="pin">Guardar cenário</button></section>
+<section><h2>Detalhamento</h2><div id="bars"></div><p>Cada taxa incide sobre os alunos que iniciam aquele período. Arredondamos o saldo a cada etapa. Não há novos ingressos ou retornos.</p><div id="comparison"></div></section></main>
+<footer>Exemplo fictício · Cálculo local · A comparação é descartada ao fechar a página.</footer>
+<script id="model">
+function calculate(x){
+ const [n,a,b,c,target]=x
+ const counts=[n]
+ for(const loss of [a,b,c])counts.push(Math.round(counts.at(-1)*(100-loss)/100))
+ const final=counts.at(-1)
+ return [[final,100*final/n,n-final,Math.max(0,Math.ceil(n*target/100)-final)],counts.map((v,i)=>['Período '+i,v,n])]
+}
+</script>
+<script>
+const fields=[["Ingressantes", "10", "500", "200"], ["Saídas no 1º período (%)", "0", "100", "10"], ["Saídas no 2º (%)", "0", "100", "10"], ["Saídas no 3º (%)", "0", "100", "0"], ["Meta final (%)", "0", "100", "85"]],labels=["Alunos ao final", "Permanência (%)", "Saídas totais", "Faltam para a meta"]
+const get=id=>document.getElementById(id),fmt=v=>typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:2}):v
+let saved=null,current=null
+get('fields').innerHTML=fields.map(([title,min,max,value,step=1],j)=>'<label>'+title+'<input type="number" required min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"></label>').join('')
+const inputs=[...document.querySelectorAll('input')]
+function draw(){
+ current=null
+ for(const id of ['error','cards','bars','comparison'])get(id).textContent=''
+ get('pin').disabled=true
+ const invalid=inputs.find(f=>!f.validity.valid)
+ if(invalid){get('error').textContent=invalid.validationMessage;return}
+ try{
+ const [values,rows]=calculate(inputs.map(f=>Number(f.value)))
+ current=values
+ get('cards').innerHTML=labels.map((l,i)=>'<article>'+l+'<b>'+fmt(values[i])+'</b></article>').join('')
+ get('bars').innerHTML=rows.map(([title,v,max])=>'<label>'+title+' <strong>'+fmt(v)+'</strong><progress max="'+(max||1)+'" value="'+Math.abs(v)+'"></progress></label>').join('')
+ get('pin').disabled=false
+ if(saved)get('comparison').innerHTML='<h2>Guardado → atual</h2>'+labels.map((l,i)=>'<p>'+l+'<br>'+fmt(saved[i])+' → '+fmt(values[i])+'</p>').join('')
+ }catch(e){get('error').textContent=e.message}
+}
+get('fields').oninput=draw
+get('pin').onclick=()=>{saved=current;draw()}
+get('restore').onclick=()=>{saved=null;inputs.forEach(f=>f.value=f.defaultValue);draw()}
+draw()
+</script></html>
