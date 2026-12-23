@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict')
+const html=require('node:fs').readFileSync(__dirname+'/index.html','utf8')
+const model=require('node:vm').runInNewContext(html.split('<script id="model">')[1].split('</script>')[0]+';model')
+const example=[70,10,900,36000,180,24,6]
+assert.deepEqual({...model(example)},{active:63,minimum:50,groups:3,load:18,balance:9360})
+assert.equal(model([50,0,...example.slice(2)]).balance,0)
+assert.equal(model([70,100,...example.slice(2)]).load,0)
+assert.equal(model([70,0,180,...example.slice(3)]).minimum,Infinity)
+assert.equal(model([70,0,100,...example.slice(3)]).minimum,Infinity)
+assert.equal(model([48,0,...example.slice(2)]).groups,2)
+assert.equal(model([49,0,...example.slice(2)]).groups,3)
+console.log('7 tests passed')
