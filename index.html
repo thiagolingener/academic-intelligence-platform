@@ -5,14 +5,14 @@
 <title>Academic Intelligence Platform</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#153941;font:16px/1.5 system-ui}header{background:#10363c;color:white;padding:32px 6%}main{max-width:1050px;margin:auto;padding:28px 5%}h1{font:normal clamp(32px,5vw,58px) Georgia;margin:24px 0 6px}small{color:#93e5c4;letter-spacing:2px}section,article{background:white;padding:22px;border-radius:15px;border:1px solid #dce6e3;margin-bottom:18px}div{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}b{display:block;font-size:30px;color:#086554}input{display:block;width:100%;accent-color:#057960;margin:14px 0 23px}button{background:#d5f7df;padding:9px 14px;border:0;border-radius:20px;color:#153941;cursor:pointer}h2{font-size:20px;margin-top:0}strong{float:right}p{max-width:68ch}progress{width:100%;accent-color:#0b7966;height:20px}
-</style>
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}a{padding:8px 14px;background:white;border-radius:12px;color:#086554}a:focus-visible{outline:3px solid #086554}</style>
 <header><small>ACADEMIC INTELLIGENCE PLATFORM</small>
 <h1>Planejamento de turma</h1>Simulador independente · Dados fictícios</header>
-<main><div id="cards" aria-live="polite"></div>
+<main><nav aria-label="Outras ferramentas"><a href="retention.html">Permanência</a><a href="workload.html">Docentes</a><a href="finance.html">Finanças</a><a href="indicators.html">Indicadores</a><a href="risks.html">Riscos</a><a href="assistant.html">Assistente</a></nav><div id="cards" aria-live="polite"></div>
 <div style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
 <section><h2>Premissas da turma</h2><form id="controls"></form><button id="reset">Restaurar exemplo</button></section>
 <section><h2>Ocupação após evasão</h2><progress id="bar" max="100" aria-label="Ocupação"></progress><p id="summary"></p><hr><h2>Capacidade docente</h2><p id="staff"></p><details><summary>Como interpretar</summary><p>A turma começa com todas as vagas preenchidas. A evasão ocorre antes do mês simulado. O saldo desconta custos fixos e variáveis. A carga docente já está incluída nos custos fixos.</p><p>A projeção usa grupos inteiros, com a mesma carga semanal por grupo. Os resultados são ilustrativos.</p></details></section></div>
-<footer>Uso local · Sem armazenamento · Versão 0.1</footer></main>
+<section><h2>Comparação com o cenário inicial</h2><p id="delta"></p></section><footer>Uso local · Sem armazenamento · Versão 0.2</footer></main>
 <script id="model">
 function model([seats,loss,fee,fixed,variable,size,hours]){
  const active=Math.round(seats*(100-loss)/100)
@@ -35,6 +35,9 @@ function render(){
  el('cards').innerHTML=[['Alunos ativos',active],['Saldo mensal',currency],['Ponto de equilíbrio',isFinite(minimum)?minimum+' alunos':'Inviável'],['Horas por semana',load]].map(([k,v])=>'<article>'+k+'<b>'+v+'</b></article>').join('')
  el('bar').value=100*active/values[0]
  el('summary').textContent=active+' de '+values[0]+' vagas ocupadas. '+(minimum>values[0]?'Mesmo com lotação máxima, a receita não cobre os custos.':active<minimum?'Faltam '+(minimum-active)+' alunos para cobrir os custos.':'A turma cobre os custos com '+(active-minimum)+' alunos acima do mínimo.')
+ const initial=model(fields.map(f=>f[3]))
+ const signed=v=>v.toLocaleString('pt-BR',{signDisplay:'exceptZero'})
+ el('delta').textContent='Alunos: '+signed(active-initial.active)+' · Horas semanais: '+signed(load-initial.load)+' · Saldo mensal (R$): '+signed(balance-initial.balance)
  el('staff').textContent=groups+' grupo(s) × '+values[6]+' h = '+load+' h semanais.'
 }
 el('controls').oninput=render
