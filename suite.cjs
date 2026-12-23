@@ -1,0 +1,27 @@
+// Only run on trusted local source files.
+const assert=require('node:assert/strict')
+const fs=require('node:fs'),vm=require('node:vm')
+function load(name,fn='calculate'){
+ const html=fs.readFileSync(__dirname+'/'+name+'.html','utf8')
+ const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
+ new vm.Script(scripts.map(s=>s[1]).join('\n'))
+ for(const [,path] of html.matchAll(/href="([a-z]+\.html)"/g))assert.ok(fs.existsSync(__dirname+'/'+path))
+ return vm.runInNewContext(scripts[0][1]+';'+fn)
+}
+load('index','model')
+const retain=load('retention'),hours=load('workload'),finance=load('finance')
+const kpi=load('indicators'),risk=load('risks'),ask=load('assistant','classify')
+assert.deepEqual([...retain([200,10,10,0,85])[0]],[162,81,38,8])
+assert.equal(retain([200,100,0,0,85])[0][0],0)
+assert.deepEqual([...hours([6,4,5,4,3,30,12])[0]],[60,54,6,0])
+assert.throws(()=>hours([1,1,1,4,1,5,6]),/reserva/)
+assert.deepEqual([...finance([80,1000,10,200,42000,60000,12])[0]],[700,14000,60,108000])
+assert.equal(finance([80,1000,80,200,42000,0,1])[0][2],'Inviável')
+assert.equal(kpi([100,80,68,60,90,90,85])[0][3],'1 / 3')
+assert.equal(kpi([100,0,0,0,90,90,85])[0][3],'0 / 1')
+assert.throws(()=>kpi([10,12,3,2,80,90,80]),/ordem/)
+assert.equal(risk([4,4,2,3,5,1,2,5,1])[0][0],'Calendário')
+assert.equal(risk([1,1,4,1,1,4,1,1,4])[0][1],1)
+;['evasao','horas docentes','equilíbrio mensal','aprovação','impacto e risco','turma'].forEach((q,i)=>assert.equal(ask(q)[0].i,i))
+assert.equal(ask('xyz').length,0)
+console.log('18 scenario checks passed')
